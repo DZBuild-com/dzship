@@ -31,8 +31,6 @@ async Task Test(string name, Func<Task> body)
     }
 }
 
-// ---- requests ----
-
 await Test("create sends the exact URL, headers and body", async () =>
 {
     var fake = Fake.Ok("""{"trackingNumber":"T1","status":"created","reference":"R"}""");
@@ -160,8 +158,6 @@ await Test("lookup query strings", async () =>
     Check(fake.Calls.All(c => c.Method == "GET" && c.Body is null), "lookups are GETs without a body");
 });
 
-// ---- responses ----
-
 await Test("a created order is parsed, and unknown fields are kept", async () =>
 {
     var fake = Fake.Ok("""{"trackingNumber":"T1","courierReference":"C","labelUrl":"u","status":"brand_new","reference":"R","later":{"a":1}}""");
@@ -246,8 +242,6 @@ await Test("cancel and lookup results are parsed", async () =>
     Equal("G", commune.GazetteName);
 });
 
-// ---- errors ----
-
 async Task<DzshipException> Fails(int status, string body, Action<HttpResponseMessage>? with = null)
 {
     var fake = new Fake((_, _) =>
@@ -257,7 +251,7 @@ async Task<DzshipException> Fails(int status, string body, Action<HttpResponseMe
         return Task.FromResult(response);
     });
     var error = await Throws<DzshipException>(() => new DzshipClient("sandbox", httpClient: fake.Client).CreateOrderAsync(Order()));
-    Equal(1, fake.Calls.Count); // never retried
+    Equal(1, fake.Calls.Count);
     return error;
 }
 
@@ -289,7 +283,7 @@ await Test("429 carries Retry-After, in seconds or as a date", async () =>
     var date = await Fails(429, body, r => r.Headers.TryAddWithoutValidation("Retry-After", DateTimeOffset.UtcNow.AddMinutes(2).ToString("R")));
     Check(date.RetryAfter > TimeSpan.FromSeconds(60) && date.RetryAfter <= TimeSpan.FromSeconds(120), $"date: {date.RetryAfter}");
     var past = await Fails(429, body, r => r.Headers.TryAddWithoutValidation("Retry-After", DateTimeOffset.UtcNow.AddMinutes(-2).ToString("R")));
-    Equal(TimeSpan.Zero, past.RetryAfter); // a negative wait would make Task.Delay throw
+    Equal(TimeSpan.Zero, past.RetryAfter);
 });
 
 await Test("an error body that is not the JSON envelope still throws DzshipException", async () =>
@@ -331,8 +325,6 @@ await Test("a failure to connect is status 0, and the message holds no request d
     }
 });
 
-// ---- timeout and cancellation ----
-
 static async Task<HttpResponseMessage> Hang(HttpRequestMessage request, CancellationToken token)
 {
     await Task.Delay(Timeout.Infinite, token);
@@ -352,7 +344,6 @@ await Test("a timeout is a DzshipException with status 0", async () =>
 await Test("the timeout covers reading the body", async () =>
 {
     var fake = new Fake((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StalledContent() }));
-    // HttpClient buffers the body inside SendAsync, so this exercises the same token.
     var client = new DzshipClient("sandbox", httpClient: fake.Client, timeout: TimeSpan.FromMilliseconds(50));
     Equal("timeout", (await Throws<DzshipException>(() => client.TrackAsync("T"))).Code);
 });
@@ -391,8 +382,6 @@ await Test("cancelling the caller's token stays an OperationCanceledException", 
     }
 });
 
-// ---- HttpClient and arguments ----
-
 await Test("a passed-in HttpClient is not reconfigured", async () =>
 {
     var fake = Fake.Ok("{}");
@@ -416,7 +405,7 @@ Console.WriteLine($"\n{total - failures}/{total} offline tests passed on .NET {E
 if (args.Contains("--live"))
 {
     Console.WriteLine("\nLive smoke test, sandbox courier only:");
-    var client = new DzshipClient("sandbox"); // the shared HttpClient, no credentials
+    var client = new DzshipClient("sandbox");
     var lookup = new DzshipReference();
     var tracking = "";
     await Test("live create", async () =>
@@ -476,8 +465,6 @@ if (args.Contains("--live"))
 }
 
 return failures == 0 ? 0 : 1;
-
-// ---- helpers ----
 
 static DzshipOrder Order() => new()
 {

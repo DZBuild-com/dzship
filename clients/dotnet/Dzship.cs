@@ -1,29 +1,8 @@
-// dzship — .NET client for the free Algerian shipping API at freeship.dzbuild.com.
+// dzship — .NET client for https://freeship.dzbuild.com. One file, no NuGet packages.
 //
-// Single file, no NuGet packages: only the .NET base library. Copy it into a project.
-// Tested on .NET 10 and .NET 11.
-//
-// Docs: https://freeship.dzbuild.com · guides: https://github.com/DZBuild-com/dzship
-//
-//   var client = new DzshipClient("yalidine",
-//       new Dictionary<string, string> { ["apiId"] = id, ["apiToken"] = token },
-//       new DzshipOptions { FromWilaya = 16 });
-//   var parcel = await client.CreateOrderAsync(new DzshipOrder
-//   {
-//       Recipient = new DzshipRecipient
-//       {
-//           FullName = "Amine Bouzid", Phone = "0551234567", WilayaCode = 16, CommuneName = "Bab Ezzouar",
-//       },
-//       DeliveryType = "home", ProductList = "Sneakers Air x1", CodAmount = 4500,
-//   }, cancellationToken);
-//
-// Call it from a server only: courier credentials create parcels on your account.
-//
-// Nothing is retried. Do not pass an HttpClient that has a resilience handler: the standard one
-// (AddStandardResilienceHandler) retries POST, so one create can become two parcels, and it gives
-// up on each attempt after 10 seconds.
-//
-// Reading JSON uses reflection, so this file is not safe to trim or compile with Native AOT.
+// Call it from a server only. Nothing is retried, so do not pass an HttpClient with a resilience
+// handler: the standard one retries POST, and one create can become two parcels.
+// Not safe to trim or to compile with Native AOT.
 
 #nullable enable
 using System;
@@ -38,7 +17,6 @@ using System.Threading.Tasks;
 
 namespace Dzship;
 
-/// <summary>A client bound to one courier account.</summary>
 public sealed class DzshipClient
 {
     public const string DefaultGateway = "https://freeship.dzbuild.com";
@@ -50,7 +28,6 @@ public sealed class DzshipClient
 
     /// <param name="courier">Courier key, e.g. "yalidine". "sandbox" creates nothing and needs no credentials.</param>
     /// <param name="credentials">Your courier account fields, sent with each call and never stored by the API.</param>
-    /// <param name="options">FromWilaya, BaseUrl (generic "ecotrack" only), TimeoutMs.</param>
     /// <param name="httpClient">For example one from IHttpClientFactory. It is not reconfigured.</param>
     /// <param name="timeout">Per call, 30 seconds by default. A shorter HttpClient.Timeout still applies.</param>
     public DzshipClient(string courier, IReadOnlyDictionary<string, string>? credentials = null, DzshipOptions? options = null,
@@ -63,7 +40,6 @@ public sealed class DzshipClient
         _transport = new DzshipTransport(httpClient, gateway, timeout);
     }
 
-    /// <summary>Create a parcel on your courier account.</summary>
     /// <remarks>
     /// <para><b>A failure does not always mean no parcel was created.</b> The outcome is unknown after a
     /// <see cref="DzshipException"/> with Status 0 (timeout or network error), code HTTP_ERROR, code
@@ -75,16 +51,13 @@ public sealed class DzshipClient
     {
         if (order is null) throw new ArgumentNullException(nameof(order));
         var created = await PostAsync<DzshipCreatedOrder>("/v1/orders", body => body["order"] = order, cancellationToken).ConfigureAwait(false);
-        // A success without a tracking number is as unreadable as a broken body.
         if (string.IsNullOrEmpty(created.TrackingNumber)) throw DzshipTransport.InvalidResponse(200);
         return created;
     }
 
-    /// <summary>The status of a parcel and its events, oldest first.</summary>
     public Task<DzshipTracking> TrackAsync(string trackingNumber, CancellationToken cancellationToken = default) =>
         PostAsync<DzshipTracking>("/v1/track", body => body["trackingNumber"] = trackingNumber, cancellationToken);
 
-    /// <summary>Delivery and return fees for a route.</summary>
     public Task<DzshipRate> RatesAsync(DzshipRatesQuery query, CancellationToken cancellationToken = default) =>
         PostAsync<DzshipRate>("/v1/rates", body => body["query"] = query, cancellationToken);
 
@@ -96,7 +69,6 @@ public sealed class DzshipClient
     public Task<DzshipLabel> LabelAsync(string trackingNumber, CancellationToken cancellationToken = default) =>
         PostAsync<DzshipLabel>("/v1/label", body => body["trackingNumber"] = trackingNumber, cancellationToken);
 
-    /// <summary>Cancel a parcel the courier has not collected yet.</summary>
     public Task<DzshipCancellation> CancelAsync(string trackingNumber, CancellationToken cancellationToken = default) =>
         PostAsync<DzshipCancellation>("/v1/cancel", body => body["trackingNumber"] = trackingNumber, cancellationToken);
 
@@ -118,7 +90,6 @@ public sealed class DzshipReference
     public DzshipReference(HttpClient? httpClient = null, string gateway = DzshipClient.DefaultGateway, TimeSpan? timeout = null) =>
         _transport = new DzshipTransport(httpClient, gateway, timeout);
 
-    /// <summary>Every courier, or those matching a search (name, key, alias) or a platform.</summary>
     public Task<IReadOnlyList<DzshipCourier>> GetCouriersAsync(string? search = null, string? platform = null, CancellationToken cancellationToken = default) =>
         GetAsync<IReadOnlyList<DzshipCourier>>("/v1/couriers", cancellationToken, ("q", search), ("platform", platform));
 
@@ -147,7 +118,6 @@ public sealed class DzshipReference
     }
 }
 
-/// <summary>Any failed call, except a cancellation you asked for.</summary>
 public sealed class DzshipException : Exception
 {
     /// <summary>HTTP status, or 0 for a network failure or a timeout.</summary>
@@ -160,7 +130,6 @@ public sealed class DzshipException : Exception
     /// <summary>Errors per field. The server's text may repeat what you sent: think before logging it.</summary>
     public IReadOnlyDictionary<string, string>? Fields { get; }
 
-    /// <summary>How long to wait, when the server says.</summary>
     public TimeSpan? RetryAfter { get; }
 
     public DzshipException(int status, string code, string message, IReadOnlyDictionary<string, string>? fields = null,
@@ -179,10 +148,10 @@ internal sealed class DzshipTransport
     {
         // A followed redirect would send credentials, and the order, a second time.
         AllowAutoRedirect = false,
-        PooledConnectionLifetime = TimeSpan.FromMinutes(5), // picks up DNS changes
+        PooledConnectionLifetime = TimeSpan.FromMinutes(5),
     })
     {
-        Timeout = Timeout.InfiniteTimeSpan, // each call sets its own
+        Timeout = Timeout.InfiniteTimeSpan,
     };
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -234,7 +203,7 @@ internal sealed class DzshipTransport
             if (cancellationToken.IsCancellationRequested) throw new OperationCanceledException(cancellationToken);
             if (e is OperationCanceledException)
                 throw new DzshipException(0, "timeout", "The dzship gateway did not answer in time.", innerException: e);
-            // Everything else, so that what a delegating handler throws is still a DzshipException.
+            // Catches all, so what a delegating handler throws is a DzshipException too.
             throw new DzshipException(0, "network_error", "Could not reach the dzship gateway.", innerException: e);
         }
 
@@ -249,7 +218,6 @@ internal sealed class DzshipTransport
         }
     }
 
-    // Takes only what the error envelope names; a body in any other shape is never quoted.
     private static DzshipException Error(int status, byte[] bytes, TimeSpan? retryAfter)
     {
         string? code = null, message = null;
@@ -272,7 +240,6 @@ internal sealed class DzshipTransport
         }
         catch (JsonException)
         {
-            // An HTML page from a proxy, or nothing at all: the status says it.
         }
         return new DzshipException(status, code ?? $"http_{status}", message ?? $"Request failed with HTTP {status}", fields, retryAfter);
 
@@ -281,7 +248,6 @@ internal sealed class DzshipTransport
     }
 }
 
-/// <summary>Adapter settings, sent as "options".</summary>
 public sealed class DzshipOptions
 {
     public string? BaseUrl { get; set; }
@@ -299,12 +265,11 @@ public sealed class DzshipRecipient
     public string? AddressLine { get; set; }
 }
 
-/// <summary>A parcel to create. The API checks the limits: see docs/endpoints.md.</summary>
 public sealed class DzshipOrder
 {
     public string? Reference { get; set; }
     public required DzshipRecipient Recipient { get; set; }
-    public required string DeliveryType { get; set; } // "home" or "stopdesk"
+    public required string DeliveryType { get; set; }
     public string? StopDeskId { get; set; }
     public required string ProductList { get; set; }
     public required int CodAmount { get; set; } // whole DZD, 0 for a prepaid parcel
