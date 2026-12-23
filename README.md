@@ -21,7 +21,7 @@ pip install git+https://github.com/DZBuild-com/dzship.git    # Python 3.8+, stan
 ```
 
 Ruby and .NET are one file to copy: [`clients/ruby/dzship.rb`](clients/ruby/dzship.rb)
-and [`clients/dotnet/Dzship.cs`](clients/dotnet/Dzship.cs).
+and [`clients/dotnet/Dzship.cs`](clients/dotnet/Dzship.cs) ([.NET guide](#net)).
 So are the PHP and Python clients, if you would rather not use a package
 manager. Any other language talks to the same [HTTP API](docs/endpoints.md).
 
@@ -105,32 +105,6 @@ print(shipping.track(parcel["trackingNumber"])["status"])
 </details>
 
 <details>
-<summary>.NET</summary>
-
-```csharp
-using Dzship; // copy clients/dotnet/Dzship.cs into your project
-
-var shipping = new DzshipClient("yalidine",
-    new Dictionary<string, string> { ["apiId"] = "…", ["apiToken"] = "…" });
-
-var parcel = await shipping.CreateOrderAsync(new DzshipOrder
-{
-    Recipient = new DzshipRecipient
-    {
-        FullName = "Amine Bouzid", Phone = "0551234567",
-        WilayaCode = 16, CommuneName = "Bab Ezzouar",
-    },
-    DeliveryType = "home", ProductList = "Sneakers x1", CodAmount = 4500,
-});
-
-Console.WriteLine((await shipping.TrackAsync(parcel.TrackingNumber)).Status);
-```
-
-One file to copy, [`clients/dotnet/Dzship.cs`](clients/dotnet/Dzship.cs), with no
-NuGet package. More in the [integration guide](docs/integrating.md#net).
-</details>
-
-<details>
 <summary>curl</summary>
 
 ```bash
@@ -182,6 +156,58 @@ dzship('yalidine', { token: '…' });
 
 A courier chosen at runtime, from a settings form for example, still works: pass
 the string and any credential map.
+
+## .NET
+
+One file, no NuGet package, tested on .NET 10 and .NET 11. Copy it into your
+project:
+
+```bash
+curl -o Dzship.cs https://raw.githubusercontent.com/DZBuild-com/dzship/main/clients/dotnet/Dzship.cs
+```
+
+Send a test parcel with the `sandbox` courier:
+
+```csharp
+using Dzship;
+
+var shipping = new DzshipClient("sandbox");
+
+var parcel = await shipping.CreateOrderAsync(new DzshipOrder
+{
+    Recipient = new DzshipRecipient
+    {
+        FullName = "Amine Bouzid", Phone = "0551234567",
+        WilayaCode = 16, CommuneName = "Bab Ezzouar",
+    },
+    DeliveryType = "home", ProductList = "Sneakers x1", CodAmount = 4500,
+});
+
+Console.WriteLine((await shipping.TrackAsync(parcel.TrackingNumber)).Status);
+```
+
+For a real courier, pass your credentials:
+
+```csharp
+var shipping = new DzshipClient("yalidine",
+    new Dictionary<string, string> { ["apiId"] = "…", ["apiToken"] = "…" },
+    new DzshipOptions { FromWilaya = 16 });
+```
+
+`DzshipClient` also has `RatesAsync`, `DesksAsync`, `LabelAsync` and
+`CancelAsync`; `DzshipReference` lists couriers, wilayas and communes. Failures
+throw `DzshipException`. A create that times out may still have made the parcel,
+so never resend it blindly. Error handling and ASP.NET Core setup are in the
+[integration guide](docs/integrating.md#net).
+
+**Coding with an AI agent?** Copy the
+[`dzship-dotnet` skill](skills/dzship-dotnet/SKILL.md) into your project, and
+connect the [MCP server](#use-it-from-an-ai-assistant):
+
+```bash
+mkdir -p .claude/skills/dzship-dotnet
+curl -o .claude/skills/dzship-dotnet/SKILL.md https://raw.githubusercontent.com/DZBuild-com/dzship/main/skills/dzship-dotnet/SKILL.md
+```
 
 ## Use it from an AI assistant
 
