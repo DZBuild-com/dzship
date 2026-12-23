@@ -20,7 +20,8 @@ composer require dzbuild/dzship                              # PHP 7.2+, ext-cur
 pip install git+https://github.com/DZBuild-com/dzship.git    # Python 3.8+, standard library only
 ```
 
-Ruby is one file to copy: [`clients/ruby/dzship.rb`](clients/ruby/dzship.rb).
+Ruby and .NET are one file to copy: [`clients/ruby/dzship.rb`](clients/ruby/dzship.rb)
+and [`clients/dotnet/Dzship.cs`](clients/dotnet/Dzship.cs) ([.NET guide](#net)).
 So are the PHP and Python clients, if you would rather not use a package
 manager. Any other language talks to the same [HTTP API](docs/endpoints.md).
 
@@ -155,6 +156,58 @@ dzship('yalidine', { token: '…' });
 
 A courier chosen at runtime, from a settings form for example, still works: pass
 the string and any credential map.
+
+## .NET
+
+One file, no NuGet package, tested on .NET 10 and .NET 11. Copy it into your
+project:
+
+```bash
+curl -fsSL -o Dzship.cs https://raw.githubusercontent.com/DZBuild-com/dzship/main/clients/dotnet/Dzship.cs
+```
+
+Send a test parcel with the `sandbox` courier:
+
+```csharp
+using Dzship;
+
+var shipping = new DzshipClient("sandbox");
+
+var parcel = await shipping.CreateOrderAsync(new DzshipOrder
+{
+    Recipient = new DzshipRecipient
+    {
+        FullName = "Amine Bouzid", Phone = "0551234567",
+        WilayaCode = 16, CommuneName = "Bab Ezzouar",
+    },
+    DeliveryType = "home", ProductList = "Sneakers x1", CodAmount = 4500,
+});
+
+Console.WriteLine((await shipping.TrackAsync(parcel.TrackingNumber)).Status);
+```
+
+For a real courier, pass your credentials:
+
+```csharp
+var shipping = new DzshipClient("yalidine",
+    new Dictionary<string, string> { ["apiId"] = "…", ["apiToken"] = "…" },
+    new DzshipOptions { FromWilaya = 16 });
+```
+
+`DzshipClient` also has `RatesAsync`, `DesksAsync`, `LabelAsync` and
+`CancelAsync`; `DzshipReference` lists couriers, wilayas and communes. Failures
+throw `DzshipException`. A create that times out may still have made the parcel,
+so never resend it blindly. Error handling and ASP.NET Core setup are in the
+[integration guide](docs/integrating.md#net).
+
+**Coding with an AI agent?** Copy the
+[`dzship-dotnet` skill](skills/dzship-dotnet/SKILL.md) into your project, and
+connect the [MCP server](#use-it-from-an-ai-assistant):
+
+```bash
+mkdir -p .claude/skills/dzship-dotnet
+curl -fsSL -o .claude/skills/dzship-dotnet/SKILL.md https://raw.githubusercontent.com/DZBuild-com/dzship/main/skills/dzship-dotnet/SKILL.md
+```
 
 ## Use it from an AI assistant
 
@@ -377,8 +430,8 @@ Oui. Le client PHP fonctionne dans tout projet Composer, et le
 
 **Is dzship an SDK or an API?**
 Both. The API is hosted and free, and the SDKs are thin typed clients for it:
-`npm install dzship`, `composer require dzbuild/dzship`, or one file for Python
-and Ruby. You write no courier integration yourself, and there is nothing to
+`npm install dzship`, `composer require dzbuild/dzship`, or one file for Python,
+Ruby and .NET. You write no courier integration yourself, and there is nothing to
 host.
 
 **Can I switch couriers without rewriting my code?**
