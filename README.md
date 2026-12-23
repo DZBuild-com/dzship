@@ -163,7 +163,7 @@ One file, no NuGet package, tested on .NET 10 and .NET 11. Copy it into your
 project:
 
 ```bash
-curl -o Dzship.cs https://raw.githubusercontent.com/DZBuild-com/dzship/main/clients/dotnet/Dzship.cs
+curl -fsSL -o Dzship.cs https://raw.githubusercontent.com/DZBuild-com/dzship/main/clients/dotnet/Dzship.cs
 ```
 
 Send a test parcel with the `sandbox` courier:
@@ -206,7 +206,7 @@ connect the [MCP server](#use-it-from-an-ai-assistant):
 
 ```bash
 mkdir -p .claude/skills/dzship-dotnet
-curl -o .claude/skills/dzship-dotnet/SKILL.md https://raw.githubusercontent.com/DZBuild-com/dzship/main/skills/dzship-dotnet/SKILL.md
+curl -fsSL -o .claude/skills/dzship-dotnet/SKILL.md https://raw.githubusercontent.com/DZBuild-com/dzship/main/skills/dzship-dotnet/SKILL.md
 ```
 
 ## Use it from an AI assistant

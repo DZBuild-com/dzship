@@ -299,7 +299,7 @@ var order = new DzshipOrder
 DzshipCreatedOrder parcel;
 try
 {
-    parcel = await client.CreateOrderAsync(order, cancellationToken);
+    parcel = await client.CreateOrderAsync(order); // no request token: a create should not be abandoned
 }
 catch (DzshipException e) when (e.Code == "invalid_phone")
 {

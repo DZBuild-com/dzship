@@ -44,7 +44,7 @@ Without MCP, the same data is at `GET https://freeship.dzbuild.com/v1/couriers`,
 It is one file with no NuGet package, tested on .NET 10 and .NET 11. Copy it into the project; do not write HTTP calls by hand or look for a NuGet package.
 
 ```bash
-curl -o Dzship.cs https://raw.githubusercontent.com/DZBuild-com/dzship/main/clients/dotnet/Dzship.cs
+curl -fsSL -o Dzship.cs https://raw.githubusercontent.com/DZBuild-com/dzship/main/clients/dotnet/Dzship.cs
 ```
 
 If that returns 404, take `clients/dotnet/Dzship.cs` from a checkout of the repository. Do not edit the copy, so it can be updated by replacing it. It is not safe to trim or compile with Native AOT, and it does not support .NET Framework.
@@ -69,7 +69,7 @@ new DzshipReference(httpClient?, gateway?, timeout?)
     GetCommunesAsync(wilaya?, search?)   // WilayaCode, NameFr, NameAr, ShipAs?
 ```
 
-`DzshipOrder` requires `Recipient` (`FullName`, `Phone`, `WilayaCode`, `CommuneName`; optional `PhoneAlt`, `AddressLine`), `DeliveryType` (`"home"` or `"stopdesk"`), `ProductList` and `CodAmount`. Optional: `Reference`, `StopDeskId`, `WeightKg`, `DeclaredValue`, `FreeShipping`, `IsExchange`, `HasOpenPackage`, `Notes`.
+`DzshipOrder` requires `Recipient` (`FullName`, `Phone`, `WilayaCode`, `CommuneName`; optional `PhoneAlt`, and `AddressLine`, which you should send for home delivery), `DeliveryType` (`"home"` or `"stopdesk"`), `ProductList` and `CodAmount`. Optional: `Reference`, `StopDeskId`, `WeightKg`, `DeclaredValue`, `FreeShipping`, `IsExchange`, `HasOpenPackage`, `Notes`.
 
 `DzshipRatesQuery` requires `ToWilaya` and `DeliveryType`. Optional: `FromWilaya`, `ToCommune`, `Tier` (`"express"` or `"economic"`), `CodAmount`.
 
@@ -89,7 +89,7 @@ var parcel = await client.CreateOrderAsync(new DzshipOrder
         WilayaCode = 16, CommuneName = "Bab Ezzouar", AddressLine = "Bt 4",
     },
     DeliveryType = "home", ProductList = "Sneakers x1", CodAmount = 4500,
-}, cancellationToken);
+}); // no request token on a create: see below
 
 var tracking = await client.TrackAsync(parcel.TrackingNumber, cancellationToken);
 ```
@@ -134,7 +134,7 @@ This is the mistake that costs money, so handle it wherever you write a create c
 ```csharp
 try
 {
-    parcel = await client.CreateOrderAsync(order, cancellationToken);
+    parcel = await client.CreateOrderAsync(order);
 }
 catch (DzshipException e) when (e.Status == 0 || e.Status >= 500
     || e.Code is "HTTP_ERROR" or "invalid_response")
@@ -158,7 +158,8 @@ Save the order as "sending" before the call and store the tracking number after 
 | `CONFIGURATION_ERROR` | Unknown courier or missing credential |
 | `NOT_SUPPORTED` | This courier has no such operation |
 | `COURIER_ERROR` | The courier refused; the message says why |
-| `rate_limited`, `overloaded` | Wait `e.RetryAfter` |
+| `rate_limited` | Wait `e.RetryAfter`, then send again |
+| `overloaded` | Lookups and tracking: retry shortly. A create: unknown outcome, as above |
 | `timeout`, `network_error`, `invalid_response`, `HTTP_ERROR` | No readable answer |
 
 ## Facts that get parcels rejected
