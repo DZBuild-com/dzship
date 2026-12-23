@@ -84,6 +84,28 @@ Le client PHP fonctionne en PHP simple, avec Laravel et avec WooCommerce. Le
 [guide d'intégration](docs/integrating.md) donne un exemple pour chacun, ainsi
 que pour Python, Ruby, Google Sheets et le HTTP brut.
 
+En .NET, copiez le fichier [`clients/dotnet/Dzship.cs`](clients/dotnet/Dzship.cs)
+dans votre projet (aucun paquet NuGet) :
+
+```csharp
+using Dzship; // copiez clients/dotnet/Dzship.cs dans votre projet
+
+var shipping = new DzshipClient("yalidine",
+    new Dictionary<string, string> { ["apiId"] = "…", ["apiToken"] = "…" });
+
+var parcel = await shipping.CreateOrderAsync(new DzshipOrder
+{
+    Recipient = new DzshipRecipient
+    {
+        FullName = "Amine Bouzid", Phone = "0551234567",
+        WilayaCode = 16, CommuneName = "Bab Ezzouar",
+    },
+    DeliveryType = "home", ProductList = "Sneakers x1", CodAmount = 4500,
+});
+
+Console.WriteLine((await shipping.TrackAsync(parcel.TrackingNumber)).Status);
+```
+
 ## Ce que font les clients
 
 | | Node | PHP | Python | HTTP |

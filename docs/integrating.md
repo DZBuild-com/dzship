@@ -15,6 +15,7 @@ Full request/response reference: [freeship.dzbuild.com/docs/api](https://freeshi
 | PHP (plain, Laravel, WooCommerce) | `composer require dzbuild/dzship`, or copy [`clients/php/Dzship.php`](../clients/php/Dzship.php) → [PHP](#php) |
 | Python (Django, Flask, FastAPI, scripts) | `pip install git+https://github.com/DZBuild-com/dzship.git`, or copy [`clients/python/dzship.py`](../clients/python/dzship.py) → [Python](#python) |
 | Ruby (Rails, Sinatra, scripts) | copy [`clients/ruby/dzship.rb`](../clients/ruby/dzship.rb) → [Ruby](#ruby) |
+| .NET (ASP.NET Core, workers, console) | copy [`clients/dotnet/Dzship.cs`](../clients/dotnet/Dzship.cs) → [.NET](#net) |
 | Google Sheets / Apps Script | [Apps Script snippet](#google-sheets--apps-script) |
 | Anything else | [raw curl / HTTP](#raw-http-any-language) |
 
@@ -267,6 +268,83 @@ DzShip.wilaya_ship_code(68, wilayas_all: cached69) # 59-69 must ship under their
 
 **Rails**: put the client in the `lib/` folder. Use Rails credentials to store
 credentials. No extra gem needed.
+
+## .NET
+
+Copy [`clients/dotnet/Dzship.cs`](../clients/dotnet/Dzship.cs) into your project
+(one file, no NuGet package, tested on .NET 10 and .NET 11):
+
+```csharp
+using Dzship;
+
+var client = new DzshipClient("yalidine",
+    new Dictionary<string, string>
+    {
+        ["apiId"] = Environment.GetEnvironmentVariable("YAL_ID")!,
+        ["apiToken"] = Environment.GetEnvironmentVariable("YAL_TOKEN")!,
+    },
+    new DzshipOptions { FromWilaya = 16 });
+
+var order = new DzshipOrder
+{
+    Reference = "ORD-1042", // your order id: how you find the parcel again
+    Recipient = new DzshipRecipient
+    {
+        FullName = "Amine Bouzid", Phone = "0551234567",
+        WilayaCode = 16, CommuneName = "Bab Ezzouar",
+    },
+    DeliveryType = "home", ProductList = "Sneakers Air x1", CodAmount = 4500,
+};
+
+DzshipCreatedOrder parcel;
+try
+{
+    parcel = await client.CreateOrderAsync(order, cancellationToken);
+}
+catch (DzshipException e) when (e.Code == "invalid_phone")
+{
+    // ask the customer to fix the number
+    throw;
+}
+catch (DzshipException e) when (e.Status == 0 || e.Status >= 500
+    || e.Code is "HTTP_ERROR" or "invalid_response")
+{
+    // Unknown outcome: the parcel may exist. Check the courier's dashboard before resending.
+    throw;
+}
+
+// later
+var tracking = await client.TrackAsync(parcel.TrackingNumber, cancellationToken);
+var label = await client.LabelAsync(parcel.TrackingNumber, cancellationToken);
+if (label.GetBytes() is { } file)
+    await File.WriteAllBytesAsync($"label.{label.Format}", file, cancellationToken);
+// otherwise label.Url is a link to open
+await client.CancelAsync(parcel.TrackingNumber, cancellationToken); // before the courier collects it
+```
+
+Cancelling your own token after a create has left also leaves the outcome unknown.
+
+Lookups need no courier:
+
+```csharp
+var lookup = new DzshipReference();
+var couriers = await lookup.GetCouriersAsync("rocket");     // find yours by name
+var wilayas = await lookup.GetWilayasAsync();               // the 58 you can ship to
+var all69 = await lookup.GetWilayasAsync(all: true);        // 2026 division, each with ShipAs
+var communes = await lookup.GetCommunesAsync(16);           // courier spelling
+```
+
+**ASP.NET Core**: pass an `HttpClient` from `IHttpClientFactory` as `httpClient:`.
+If it has a resilience handler, stop it retrying POSTs, or one create can become
+two parcels:
+
+```csharp
+builder.Services.AddHttpClient("dzship")
+    .AddStandardResilienceHandler(o => o.Retry.DisableForUnsafeHttpMethods());
+```
+
+Error messages and `Fields` are the server's text, which can repeat what you
+sent. Think before logging them.
 
 ## Google Sheets / Apps Script
 

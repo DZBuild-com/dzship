@@ -104,6 +104,32 @@ print(shipping.track(parcel["trackingNumber"])["status"])
 </details>
 
 <details>
+<summary>.NET</summary>
+
+```csharp
+using Dzship; // copy clients/dotnet/Dzship.cs into your project
+
+var shipping = new DzshipClient("yalidine",
+    new Dictionary<string, string> { ["apiId"] = "…", ["apiToken"] = "…" });
+
+var parcel = await shipping.CreateOrderAsync(new DzshipOrder
+{
+    Recipient = new DzshipRecipient
+    {
+        FullName = "Amine Bouzid", Phone = "0551234567",
+        WilayaCode = 16, CommuneName = "Bab Ezzouar",
+    },
+    DeliveryType = "home", ProductList = "Sneakers x1", CodAmount = 4500,
+});
+
+Console.WriteLine((await shipping.TrackAsync(parcel.TrackingNumber)).Status);
+```
+
+One file to copy, [`clients/dotnet/Dzship.cs`](clients/dotnet/Dzship.cs), with no
+NuGet package. More in the [integration guide](docs/integrating.md#net).
+</details>
+
+<details>
 <summary>curl</summary>
 
 ```bash

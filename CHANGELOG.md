@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 (.NET client)
+
+**New: a .NET client, [`clients/dotnet/Dzship.cs`](clients/dotnet/Dzship.cs).**
+One file to copy, no NuGet package, tested on .NET 10 and .NET 11. Async calls
+for create, track, rates, stop desks, label and cancel, and the courier, wilaya
+and commune lookups. Nothing is retried. Offline tests are in `tests/dotnet/`.
+
 ## 2026-11-22 (MCP server)
 
 **New: an MCP server at `https://freeship.dzbuild.com/mcp`.** Streamable HTTP,
