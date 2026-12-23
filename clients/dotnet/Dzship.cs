@@ -19,9 +19,9 @@
 //
 // Call it from a server only: courier credentials create parcels on your account.
 //
-// Nothing is retried. If you pass an HttpClient that has a resilience handler, turn its retries off
-// for POST (AddStandardResilienceHandler: options.Retry.DisableForUnsafeHttpMethods()),
-// or one create can become two parcels.
+// Nothing is retried. Do not pass an HttpClient that has a resilience handler: the standard one
+// (AddStandardResilienceHandler) retries POST, so one create can become two parcels, and it gives
+// up on each attempt after 10 seconds.
 //
 // Reading JSON uses reflection, so this file is not safe to trim or compile with Native AOT.
 
@@ -126,9 +126,9 @@ public sealed class DzshipReference
     public Task<IReadOnlyList<DzshipWilaya>> GetWilayasAsync(string? search = null, bool all = false, CancellationToken cancellationToken = default) =>
         GetAsync<IReadOnlyList<DzshipWilaya>>("/v1/wilayas", cancellationToken, ("q", search), ("all", all ? "1" : null));
 
-    /// <summary>One wilaya by code. Codes 59 to 69 carry ShipAs, the code to send to the courier.</summary>
-    public Task<DzshipWilaya> GetWilayaAsync(int code, bool all = false, CancellationToken cancellationToken = default) =>
-        GetAsync<DzshipWilaya>("/v1/wilayas", cancellationToken, ("code", code.ToString(CultureInfo.InvariantCulture)), ("all", all ? "1" : null));
+    /// <summary>One wilaya by code, 1 to 69. Codes 59 to 69 carry ShipAs, the code to send to the courier.</summary>
+    public Task<DzshipWilaya> GetWilayaAsync(int code, CancellationToken cancellationToken = default) =>
+        GetAsync<DzshipWilaya>("/v1/wilayas", cancellationToken, ("code", code.ToString(CultureInfo.InvariantCulture)));
 
     /// <summary>Communes in the spelling courier APIs expect. A search returns at most 100.</summary>
     public Task<IReadOnlyList<DzshipCommune>> GetCommunesAsync(int? wilaya = null, string? search = null, CancellationToken cancellationToken = default) =>

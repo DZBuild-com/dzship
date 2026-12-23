@@ -330,17 +330,25 @@ Lookups need no courier:
 var lookup = new DzshipReference();
 var couriers = await lookup.GetCouriersAsync("rocket");     // find yours by name
 var wilayas = await lookup.GetWilayasAsync();               // the 58 you can ship to
-var all69 = await lookup.GetWilayasAsync(all: true);        // 2026 division, each with ShipAs
+var all69 = await lookup.GetWilayasAsync(all: true);        // 2026 division, 59-69 carry ShipAs
 var communes = await lookup.GetCommunesAsync(16);           // courier spelling
 ```
 
-**ASP.NET Core**: pass an `HttpClient` from `IHttpClientFactory` as `httpClient:`.
-If it has a resilience handler, stop it retrying POSTs, or one create can become
-two parcels:
+**ASP.NET Core**: pass an `HttpClient` from `IHttpClientFactory` as `httpClient:`,
+with no resilience handler on it. The standard handler retries POSTs, so one
+create can become two parcels, and it gives up on each attempt after 10 seconds.
 
 ```csharp
-builder.Services.AddHttpClient("dzship")
-    .AddStandardResilienceHandler(o => o.Retry.DisableForUnsafeHttpMethods());
+builder.Services.AddHttpClient("dzship");
+```
+
+If your app adds that handler to every client (`ConfigureHttpClientDefaults`,
+as the Aspire service defaults do), remove it from this one:
+
+```csharp
+#pragma warning disable EXTEXP0001 // RemoveAllResilienceHandlers is still marked experimental
+builder.Services.AddHttpClient("dzship").RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
 ```
 
 Error messages and `Fields` are the server's text, which can repeat what you

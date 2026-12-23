@@ -17,7 +17,8 @@ composer require dzbuild/dzship                              # PHP 7.2+, ext-cur
 pip install git+https://github.com/DZBuild-com/dzship.git    # Python 3.8+, bibliothèque standard seulement
 ```
 
-Pour Ruby, un seul fichier à copier : [`clients/ruby/dzship.rb`](clients/ruby/dzship.rb).
+Pour Ruby et .NET, un seul fichier à copier : [`clients/ruby/dzship.rb`](clients/ruby/dzship.rb)
+et [`clients/dotnet/Dzship.cs`](clients/dotnet/Dzship.cs).
 Tout autre langage parle à la même [API HTTP](docs/endpoints.md).
 
 Pas d'inscription et pas de clé API. Vous envoyez les identifiants de votre
@@ -82,7 +83,7 @@ echo $shipping->track($parcel['trackingNumber'])['status'];
 
 Le client PHP fonctionne en PHP simple, avec Laravel et avec WooCommerce. Le
 [guide d'intégration](docs/integrating.md) donne un exemple pour chacun, ainsi
-que pour Python, Ruby, Google Sheets et le HTTP brut.
+que pour Python, Ruby, .NET, Google Sheets et le HTTP brut.
 
 En .NET, copiez le fichier [`clients/dotnet/Dzship.cs`](clients/dotnet/Dzship.cs)
 dans votre projet (aucun paquet NuGet) :

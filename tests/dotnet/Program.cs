@@ -141,7 +141,7 @@ await Test("lookup query strings", async () =>
     await lookup.GetWilayasAsync(all: true);
     await lookup.GetWilayasAsync("oran", all: true);
     await lookup.GetWilayaAsync(16);
-    await lookup.GetWilayaAsync(60, all: true);
+    await lookup.GetWilayaAsync(60);
     await lookup.GetCommunesAsync();
     await lookup.GetCommunesAsync(16);
     await lookup.GetCommunesAsync(search: "باب");
@@ -152,7 +152,7 @@ await Test("lookup query strings", async () =>
         "/v1/couriers", "/v1/couriers?q=rocket", "/v1/couriers?platform=ecotrack",
         "/v1/couriers?q=a%26b%3Dc&platform=ecotrack",
         "/v1/wilayas", "/v1/wilayas", "/v1/wilayas?q=%D9%88%D9%87%D8%B1%D8%A7%D9%86", "/v1/wilayas?all=1",
-        "/v1/wilayas?q=oran&all=1", "/v1/wilayas?code=16", "/v1/wilayas?code=60&all=1",
+        "/v1/wilayas?q=oran&all=1", "/v1/wilayas?code=16", "/v1/wilayas?code=60",
         "/v1/communes", "/v1/communes?wilaya=16", "/v1/communes?q=%D8%A8%D8%A7%D8%A8",
         "/v1/communes?wilaya=16&q=el%20marsa",
     };
@@ -228,7 +228,7 @@ await Test("cancel and lookup results are parsed", async () =>
 
     var wilaya = await new DzshipReference(Fake.Ok(
         """{"code":60,"nameAr":"بريكة","nameFr":"Barika","isDeepSouth":false,"communeCount":8,"courierSupported":false,"shipAs":5}""").Client)
-        .GetWilayaAsync(60, all: true);
+        .GetWilayaAsync(60);
     Equal("بريكة", wilaya.NameAr);
     Equal(5, wilaya.ShipAs);
     Equal(8, wilaya.CommuneCount);

@@ -20,7 +20,8 @@ composer require dzbuild/dzship                              # PHP 7.2+, ext-cur
 pip install git+https://github.com/DZBuild-com/dzship.git    # Python 3.8+, standard library only
 ```
 
-Ruby is one file to copy: [`clients/ruby/dzship.rb`](clients/ruby/dzship.rb).
+Ruby and .NET are one file to copy: [`clients/ruby/dzship.rb`](clients/ruby/dzship.rb)
+and [`clients/dotnet/Dzship.cs`](clients/dotnet/Dzship.cs).
 So are the PHP and Python clients, if you would rather not use a package
 manager. Any other language talks to the same [HTTP API](docs/endpoints.md).
 
@@ -403,8 +404,8 @@ Oui. Le client PHP fonctionne dans tout projet Composer, et le
 
 **Is dzship an SDK or an API?**
 Both. The API is hosted and free, and the SDKs are thin typed clients for it:
-`npm install dzship`, `composer require dzbuild/dzship`, or one file for Python
-and Ruby. You write no courier integration yourself, and there is nothing to
+`npm install dzship`, `composer require dzbuild/dzship`, or one file for Python,
+Ruby and .NET. You write no courier integration yourself, and there is nothing to
 host.
 
 **Can I switch couriers without rewriting my code?**
